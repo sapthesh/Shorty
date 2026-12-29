@@ -16,21 +16,26 @@ JavaScript runtime on the server.
 
 Built with Blood **0.0.26** (released Dec 2026, early pre-alpha). This is a
 learning / community project, not production software — Blood's own docs say
-not to use its crypto/TLS in production, and this server is plain HTTP with
-no auth.
+not to use its crypto/TLS in production, and this server is plain HTTP
+(only the admin side needs a token).
 
 ## What it does
 
 - `GET /` — a small page: paste a long URL, get a short link with a copy
-  button. Recent links live behind an **Admin** panel on the page (closed
-  by default) — the page never shows them until you open it.
+  button. Dark Blood-style UI — blood drips from the top, clicks splatter,
+  the inputs drip while you type, and the button bleeds when you submit.
+  Live stats in the footer: links created and total clicks.
 - `POST /api/shorten` — `{"url": "https://example.com/long", "code": "hello"}`
   → `201 {"code": "hello", "short_url": "http://127.0.0.1:8080/hello", ...}`
   Omit `code` (or send `""`) and it picks a random 6-character base62 code.
   Duplicate custom code → `409`, bad URL → `400`.
 - `GET /{code}` — `302` redirect to the destination, and counts the click
-- `GET /api/links` — the 50 most recent links, newest first, with click counts
-- `GET /health` — `{"ok": true, "links": 3}`
+- `GET /admin` — the admin page (not linked anywhere). Enter the admin
+  token to see recent links. The token is `SHORTY_ADMIN_TOKEN` on the
+  server and is never in the page.
+- `GET /api/links` — the 50 most recent links, newest first, with click
+  counts. Needs the admin token as the `X-Admin-Token` header, else `401`.
+- `GET /health` — `{"ok": true, "links": 3, "clicks": 5}`
 
 Links live in `shorty.db` (SQLite, created on first run). Restart the binary
 and your links are still there.
@@ -44,8 +49,12 @@ export PATH="$HOME/.blood/bin:$PATH"
 
 blood test          # 3 tests, in-memory SQLite
 blood build --release -o shorty-bin
-./shorty-bin        # shorty on http://0.0.0.0:8080
+SHORTY_ADMIN_TOKEN="pick-a-long-random-token" ./shorty-bin   # shorty on http://0.0.0.0:8080
 ```
+
+Without `SHORTY_ADMIN_TOKEN` the server still runs, but `/api/links` and
+`/admin` stay locked (`401`) — set the token to use them. In Coolify, set
+it under Environment Variables.
 
 Then open http://localhost:8080, or:
 
@@ -58,7 +67,7 @@ curl -i http://localhost:8080/hello   # 302 -> https://example.com/a-very-long-l
 
 ## How it's built
 
-One file, `main.blood` (~300 lines):
+One file, `main.blood` (~500 lines):
 
 - `pkg/http` — a manual `http.App` layer: routes + `handle`, served with
   `http.serve_with(8080, http.ServeOptions { addr: http.ANY_ADDR }, ...)`
@@ -68,8 +77,11 @@ One file, `main.blood` (~300 lines):
 - `pkg/sql` + `pkg/sql.sqlite` — `sql.sqlite.Open("shorty.db", .{})`, typed
   `sql"..."` queries with bound parameters, `@derive(sql.Row)` for the `Link` struct
 - `std.sys.Random` — OS random bytes for the 6-char codes
-- The HTML page is embedded in the binary as a string constant; the only
-  JavaScript is the page's own `fetch` calls
+- `std.sys.Env` — the admin token comes from `SHORTY_ADMIN_TOKEN`;
+  `/api/links` only answers when the `X-Admin-Token` header matches it,
+  and `/admin` is a separate page that is not linked from the homepage
+- The HTML pages are embedded in the binary as string constants; the only
+  JavaScript is the pages' own `fetch` calls
 
 ## Measured, not claimed
 
@@ -82,26 +94,33 @@ Verified live on Ubuntu 24.04, Blood 0.0.26, 29 Dec 2026:
   two redirects → `clicks: 2` in `/api/links`
 - One `POST /api/shorten` took ~1 ms on this VM; 50 sequential `GET /health`
   requests via curl took 365 ms total (most of that is curl starting up each time)
+- Admin gate verified live: `/api/links` → `401` with no token and with a
+  wrong token, `200` with the right one; `/admin` serves the login page
+  while `/{code}` still redirects. Footer stats verified live: 2 links +
+  3 clicks → `{"ok": true, "links": 2, "clicks": 3}`
 
 ## Limits (honest)
 
 - Blood is early pre-alpha: no backward compatibility before 1.0, so this will
   need small fixes when Blood updates. It pins Blood 0.0.26 via `package.lock`.
-- Plain HTTP. No TLS, no auth, no rate limiting, no expiry.
-  Anyone who can reach it can shorten links and see all links.
-- The Admin panel only hides links from the page — `/api/links` is still
-  public, so this is hiding, not a login. A password gate is the next step
-  if you want one.
+- Plain HTTP. No TLS, no rate limiting, no expiry. Shortening a link is
+  public by design — anyone who can reach the server can shorten.
+  The link list is different: `/api/links` needs the admin token, and
+  the token must be set on the server (`SHORTY_ADMIN_TOKEN`); without it
+  the admin side stays locked.
+- Custom codes are first-come, first-served; there is no delete or edit endpoint yet.
 
 ## Run it in Docker / Coolify
 
 A `Dockerfile` is included: it builds the binary on Ubuntu 24.04 and ships
-only the 5.6 MB binary on Debian slim. It listens on `0.0.0.0:8080` and keeps
+only the 5.6 MB binary on Ubuntu 24.04. It listens on `0.0.0.0:8080` and keeps
 links in `/data/shorty.db` — mount a persistent volume at `/data` so links
 survive redeploys.
 
 In Coolify: create an Application from this repo, Build Pack **Dockerfile**,
-port **8080**, add a persistent storage mounted at `/data`, and add a domain
+port **8080**, add a persistent storage mounted at `/data`, set
+`SHORTY_ADMIN_TOKEN` under Environment Variables (pick a long random token —
+without it the admin side stays locked), and add a domain
 (Coolify terminates TLS — Shorty itself stays plain HTTP inside). Health
 check path is `/health`.
 
