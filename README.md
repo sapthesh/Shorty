@@ -1,3 +1,13 @@
+
+
+<p align="center">
+  <a href="https://github.com/sapthesh/Shorty/actions/workflows/ci.yml"><img src="https://github.com/sapthesh/Shorty/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/sapthesh/Shorty/commits"><img src="https://img.shields.io/github/last-commit/sapthesh/Shorty" alt="Last commit"></a>
+  <a href="https://blood-lang.org"><img src="https://img.shields.io/badge/Blood-0.0.26-b91c1c" alt="Blood 0.0.26"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="License: MIT"></a>
+  <img src="https://komarev.com/ghpvc/?username=sapthesh&repo=Shorty&color=b91c1c&label=views" alt="views">
+</p>
+
 # Shorty — a tiny URL shortener in Blood 🩸
 
 A tiny URL shortener written in [Blood](https://blood-lang.org) (Anomaly's systems
