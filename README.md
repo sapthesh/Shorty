@@ -11,7 +11,9 @@ no auth.
 
 ## What it does
 
-- `GET /` — a small page: paste a long URL, get a short link, see recent links
+- `GET /` — a small page: paste a long URL, get a short link with a copy
+  button. Recent links live behind an **Admin** panel on the page (closed
+  by default) — the page never shows them until you open it.
 - `POST /api/shorten` — `{"url": "https://example.com/long", "code": "hello"}`
   → `201 {"code": "hello", "short_url": "http://127.0.0.1:8080/hello", ...}`
   Omit `code` (or send `""`) and it picks a random 6-character base62 code.
@@ -77,7 +79,9 @@ Verified live on Ubuntu 24.04, Blood 0.0.26, 29 Dec 2026:
   need small fixes when Blood updates. It pins Blood 0.0.26 via `package.lock`.
 - Plain HTTP. No TLS, no auth, no rate limiting, no expiry.
   Anyone who can reach it can shorten links and see all links.
-- Custom codes are first-come, first-served; there is no delete or edit endpoint yet.
+- The Admin panel only hides links from the page — `/api/links` is still
+  public, so this is hiding, not a login. A password gate is the next step
+  if you want one.
 
 ## Run it in Docker / Coolify
 
