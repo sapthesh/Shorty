@@ -17,19 +17,17 @@ jobs:
           echo "$HOME/.blood/bin" >> $GITHUB_PATH
 
       - name: Check, lint and test
-        working-directory: shorty
         run: |
           blood check
           blood lint
           blood test
 
       - name: Build release binary
-        working-directory: shorty
         run: blood build --release -o shorty-bin
 
       - name: Upload binary
         uses: actions/upload-artifact@v4
         with:
           name: shorty-linux
-          path: shorty/shorty-bin
+          path: shorty-bin
           if-no-files-found: error
