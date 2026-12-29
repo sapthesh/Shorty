@@ -23,9 +23,11 @@ not to use its crypto/TLS in production, and this server is plain HTTP
 ## What it does
 
 - `GET /` — a small page: paste a long URL, get a short link with a copy
-  button. Dark Blood-style UI, softened with blur and glow — blood runs
-  slowly down the wall behind the page and down the card itself, pooling
-  at the bottom; the inputs grow a thin blood trail while focused, and
+  button. Dark gothic horror: blackletter title (UnifrakturMaguntia,
+  embedded in the binary, no webfont request), carved-stone inputs with
+  a blood-red glow on focus, a double-framed card, red and black only,
+  blood as the only motif — no skeletons, no beasts, nothing else.
+  Blood runs slowly down the wall and the card, pooling at the bottom;
   the button bleeds when you submit. Live stats in the footer: links
   created and total clicks.
 - `POST /api/shorten` — `{"url": "https://example.com/long", "code": "hello"}`
@@ -88,7 +90,9 @@ One file, `main.blood` (~500 lines):
   `/api/links` only answers when the `X-Admin-Token` header matches it,
   and `/admin` is a separate page that is not linked from the homepage
 - The HTML pages are embedded in the binary as string constants; the only
-  JavaScript is the pages' own `fetch` calls
+  JavaScript is the pages' own `fetch` calls. The gothic title font
+  (UnifrakturMaguntia, SIL Open Font License) is embedded as base64
+  woff2 inside both pages, so the pages make no external requests at all
 
 ## Measured, not claimed
 
@@ -109,6 +113,9 @@ Verified live on Ubuntu 24.04, Blood 0.0.26, 29 Dec 2026:
   `200 {"deleted": "d2"}`, the link leaves the list, its short URL
   goes `404`, and the totals drop; without the token → `401`, deleting
   twice → `404`
+- Gothic UI verified live: both pages serve the embedded UnifrakturMaguntia
+  font (`data:font/woff2;base64`, no external request), no splash code
+  remains, and shorten / redirect / health / delete all still behave
 
 ## Limits (honest)
 
