@@ -6,8 +6,8 @@ JavaScript runtime on the server.
 
 Built with Blood **0.0.26** (released Dec 2026, early pre-alpha). This is a
 learning / community project, not production software — Blood's own docs say
-not to use its crypto/TLS in production, and this server is plain HTTP on
-localhost.
+not to use its crypto/TLS in production, and this server is plain HTTP with
+no auth.
 
 ## What it does
 
@@ -30,10 +30,9 @@ and your links are still there.
 curl -fsSL https://blood-lang.org/install.sh | sh
 export PATH="$HOME/.blood/bin:$PATH"
 
-cd shorty
 blood test          # 3 tests, in-memory SQLite
 blood build --release -o shorty-bin
-./shorty-bin        # shorty on http://localhost:8080
+./shorty-bin        # shorty on http://0.0.0.0:8080
 ```
 
 Then open http://localhost:8080, or:
@@ -47,10 +46,13 @@ curl -i http://localhost:8080/hello   # 302 -> https://example.com/a-very-long-l
 
 ## How it's built
 
-One file, `shorty/main.blood` (~300 lines):
+One file, `main.blood` (~300 lines):
 
-- `pkg/http` — a manual `http.App` layer: routes + `handle`, `http.serve(8080)`
-  (listens on `127.0.0.1` only; use `http.serve_with` + `http.ANY_ADDR` to expose it)
+- `pkg/http` — a manual `http.App` layer: routes + `handle`, served with
+  `http.serve_with(8080, http.ServeOptions { addr: http.ANY_ADDR }, ...)`
+  so it listens on `0.0.0.0` — reachable from outside the machine, which is
+  what a container / reverse proxy needs (plain `http.serve` only listens
+  on `127.0.0.1`)
 - `pkg/sql` + `pkg/sql.sqlite` — `sql.sqlite.Open("shorty.db", .{})`, typed
   `sql"..."` queries with bound parameters, `@derive(sql.Row)` for the `Link` struct
 - `std.sys.Random` — OS random bytes for the 6-char codes
@@ -73,15 +75,28 @@ Verified live on Ubuntu 24.04, Blood 0.0.26, 29 Dec 2026:
 
 - Blood is early pre-alpha: no backward compatibility before 1.0, so this will
   need small fixes when Blood updates. It pins Blood 0.0.26 via `package.lock`.
-- Plain HTTP on localhost only. No TLS, no auth, no rate limiting, no expiry.
+- Plain HTTP. No TLS, no auth, no rate limiting, no expiry.
   Anyone who can reach it can shorten links and see all links.
 - Custom codes are first-come, first-served; there is no delete or edit endpoint yet.
+
+## Run it in Docker / Coolify
+
+A `Dockerfile` is included: it builds the binary on Ubuntu 24.04 and ships
+only the 5.6 MB binary on Debian slim. It listens on `0.0.0.0:8080` and keeps
+links in `/data/shorty.db` — mount a persistent volume at `/data` so links
+survive redeploys.
+
+In Coolify: create an Application from this repo, Build Pack **Dockerfile**,
+port **8080**, add a persistent storage mounted at `/data`, and add a domain
+(Coolify terminates TLS — Shorty itself stays plain HTTP inside). Health
+check path is `/health`.
 
 ## Project layout
 
 ```
-shorty/
-  main.blood      # the whole app + tests
-  package.blood   # deps: http, sql, sql.sqlite (+ grants)
-  package.lock    # pinned to Blood 0.0.26
+main.blood      # the whole app + tests
+package.blood   # deps: http, sql, sql.sqlite (+ grants)
+package.lock    # pinned to Blood 0.0.26
+Dockerfile      # multi-stage build, runtime image is just the binary
+.github/workflows/ci.yml   # check, lint, test, build on every push
 ```
