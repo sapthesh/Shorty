@@ -5,7 +5,7 @@
 
 FROM ubuntu:24.04 AS build
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends curl ca-certificates clang \
+    && apt-get install -y --no-install-recommends curl ca-certificates clang git \
     && rm -rf /var/lib/apt/lists/*
 RUN curl -fsSL https://blood-lang.org/install.sh | sh
 ENV PATH="/root/.blood/bin:$PATH"
