@@ -1,4 +1,4 @@
-
+![Shorty — tiny URL shortener in Blood](assets/banner.webp)
 
 <p align="center">
   <a href="https://github.com/sapthesh/Shorty/actions/workflows/ci.yml"><img src="https://github.com/sapthesh/Shorty/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
