@@ -1,0 +1,310 @@
+namespace shorty
+
+@derive(sql.Row, std.Json, Eq, Show)
+pub struct Link {
+    pub code: str,
+    pub url: str,
+    pub clicks: i64,
+}
+
+@derive(std.Json)
+pub struct ShortenReq {
+    pub url: str,
+    pub code: Option<str>,
+}
+
+@derive(std.Json)
+pub struct ShortenRes {
+    pub code: str,
+    pub short_url: str,
+    pub url: str,
+    pub clicks: i64,
+}
+
+@derive(std.Json, Copy)
+pub struct HealthRes {
+    pub ok: bool,
+    pub links: i64,
+}
+
+const HOME_HTML: str = """
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shorty — tiny URL shortener in Blood</title>
+<style>
+body { font-family: system-ui, sans-serif; max-width: 640px; margin: 48px auto; padding: 0 16px; color: #1a1a1a; }
+h1 { font-size: 28px; } h1 span { color: #b91c1c; }
+input { width: 100%; padding: 10px; font-size: 16px; box-sizing: border-box; margin: 6px 0; }
+button { padding: 10px 18px; font-size: 16px; cursor: pointer; background: #b91c1c; color: #fff; border: 0; border-radius: 6px; }
+#result { margin: 16px 0; font-size: 18px; word-break: break-all; }
+#result a { color: #b91c1c; }
+.err { color: #b91c1c; }
+table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+td, th { border-bottom: 1px solid #ddd; padding: 6px 4px; text-align: left; font-size: 14px; word-break: break-all; }
+.muted { color: #666; font-size: 14px; }
+</style>
+</head>
+<body>
+<h1>Shorty <span>&#128293;</span></h1>
+<p class="muted">A tiny URL shortener. One Blood binary, HTTP + SQLite, no framework, no JavaScript runtime on the server.</p>
+<form id="f">
+<input id="url" type="url" placeholder="https://example.com/a-very-long-link" required>
+<input id="code" type="text" placeholder="custom code (optional, letters/digits/-/_)" maxlength="32">
+<button type="submit">Shorten</button>
+</form>
+<div id="result"></div>
+<p class="muted" id="stats"></p>
+<h2>Recent links</h2>
+<table><thead><tr><th>Short</th><th>Destination</th><th>Clicks</th></tr></thead><tbody id="rows"></tbody></table>
+<script>
+function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+async function load() {
+  var r = await fetch("/api/links");
+  var links = await r.json();
+  var html = "";
+  for (var i = 0; i < links.length; i++) {
+    var l = links[i];
+    html += "<tr><td><a href='/" + esc(l.code) + "'>/" + esc(l.code) + "</a></td><td>" + esc(l.url) + "</td><td>" + l.clicks + "</td></tr>";
+  }
+  document.getElementById("rows").innerHTML = html;
+  var h = await (await fetch("/health")).json();
+  document.getElementById("stats").textContent = h.links + " links shortened so far.";
+}
+document.getElementById("f").addEventListener("submit", async function (e) {
+  e.preventDefault();
+  var url = document.getElementById("url").value;
+  var code = document.getElementById("code").value;
+  var res = document.getElementById("result");
+  try {
+    var r = await fetch("/api/shorten", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url: url, code: code }) });
+    var data = await r.json();
+    if (!r.ok) { res.innerHTML = "<span class='err'>" + esc(data.message || data.error || "failed") + "</span>"; return; }
+    res.innerHTML = "Short link: <a href='" + esc(data.short_url) + "'>" + esc(data.short_url) + "</a>";
+    load();
+  } catch (err) { res.innerHTML = "<span class='err'>request failed</span>"; }
+});
+load();
+</script>
+</body>
+</html>
+"""
+
+pub fn valid_url(url: str) -> bool {
+    if url.len() == 0u64 || url.len() > 2048u64 {
+        return false
+    }
+    url.starts_with("http://") || url.starts_with("https://")
+}
+
+pub fn valid_code(code: str) -> bool {
+    if code.len() == 0u64 || code.len() > 32u64 {
+        return false
+    }
+    for c in code.chars() {
+        let ok: bool = (c >= 48u32 && c <= 57u32) || (c >= 65u32 && c <= 90u32) || (c >= 97u32 && c <= 122u32) || c == 45u32 || c == 95u32
+        if !ok {
+            return false
+        }
+    }
+    true
+}
+
+pub fn random_code() -> str needs { std.sys.Random } fails { std.os.Errno } {
+    let raw: Vec<u8> = std.sys.Random.bytes(6)?
+    let alphabet: [u8] = b"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+    let out: std.bytes.Bytes = std.bytes.Bytes.with_capacity(6)
+    for i in 0u64..6u64 {
+        let idx: u64 = (raw[i] % 62u8).to_u64()
+        out.push_byte(alphabet[idx])
+    }
+    out.to_str() ?? ""
+}
+
+pub fn init_db() needs { sql.Db } fails { sql.Error } {
+    sql.exec_script("CREATE TABLE IF NOT EXISTS links(code TEXT PRIMARY KEY, url TEXT NOT NULL, clicks INTEGER NOT NULL DEFAULT 0)")?
+}
+
+pub fn find_link(code: str) -> Option<Link> needs { sql.Db } fails { sql.Error } {
+    sql"SELECT code, url, clicks FROM links WHERE code = $code".query_opt<Link>()?
+}
+
+pub fn list_links() -> Vec<Link> needs { sql.Db } fails { sql.Error } {
+    sql"SELECT code, url, clicks FROM links ORDER BY rowid DESC LIMIT 50".query_as<Link>()?
+}
+
+pub fn count_links() -> i64 needs { sql.Db } fails { sql.Error } {
+    sql"SELECT count(*) FROM links".scalar<i64>()?
+}
+
+pub fn insert_link(code: str, url: str) -> i64 needs { sql.Db } fails { sql.Error } {
+    sql"INSERT INTO links(code, url, clicks) VALUES($code, $url, 0)".exec()?
+}
+
+pub fn bump_clicks(code: str) -> i64 needs { sql.Db } fails { sql.Error } {
+    sql"UPDATE links SET clicks = clicks + 1 WHERE code = $code".exec()?
+}
+
+pub fn home_page() -> http.Response {
+    http.Response.text(200, HOME_HTML.clone()).with_content_type("text/html; charset=utf-8")
+}
+
+pub fn shorten(body: str, host: str) -> http.Response needs { sql.Db, std.sys.Random } {
+    let parsed = try std.json.decode<ShortenReq>(body)
+    let .Ok(req) = parsed else {
+        return http.Response.error_json(400, "bad_json", "body must be JSON like {\"url\": \"https://example.com\"}")
+    }
+    if !valid_url(req.url) {
+        return http.Response.error_json(400, "bad_url", "url must start with http:// or https:// and be under 2048 chars")
+    }
+    let custom: str = match req.code {
+        .Some(c) => c,
+        .None => "",
+    }
+    if custom.len() > 0u64 {
+        if !valid_code(custom) {
+            return http.Response.error_json(400, "bad_code", "code must be 1-32 chars: letters, digits, - or _")
+        }
+        let found = try find_link(custom)
+        let .Ok(existing) = found else {
+            return http.Response.status(500)
+        }
+        if existing is .Some(_) {
+            return http.Response.error_json(409, "taken", "that code is already taken")
+        }
+        let ins = try insert_link(custom, req.url)
+        let .Ok(_) = ins else {
+            return http.Response.status(500)
+        }
+        let short_url: str = "http://$host/$custom"
+        return http.Response.json(201, ShortenRes { code: custom, short_url, url: req.url.clone(), clicks: 0 })
+    }
+    for _attempt in 0u64..10u64 {
+        let made = try random_code()
+        let .Ok(code) = made else {
+            return http.Response.status(500)
+        }
+        let found = try find_link(code)
+        let .Ok(existing) = found else {
+            return http.Response.status(500)
+        }
+        if existing is .None {
+            let ins = try insert_link(code, req.url)
+            let .Ok(_) = ins else {
+                return http.Response.status(500)
+            }
+            let short_url: str = "http://$host/$code"
+            return http.Response.json(201, ShortenRes { code, short_url, url: req.url.clone(), clicks: 0 })
+        }
+    }
+    http.Response.error_json(500, "no_code", "could not pick a free code, try again")
+}
+
+pub fn redirect(code: str) -> http.Response needs { sql.Db } {
+    let found = try find_link(code)
+    let .Ok(link) = found else {
+        return http.Response.status(500)
+    }
+    if link is .Some(l) {
+        let bumped = try bump_clicks(code)
+        match bumped {
+            .Ok(_) => (),
+            .Err(_) => (),
+        }
+        return http.Response.status(302).with_added_header("Location", l.url)
+    }
+    http.Response.text(404, "no such short link\n")
+}
+
+pub fn list() -> http.Response needs { sql.Db } {
+    let links = try list_links()
+    let .Ok(rows) = links else {
+        return http.Response.status(500)
+    }
+    http.Response.json(200, rows)
+}
+
+pub fn health() -> http.Response needs { sql.Db } {
+    let total = try count_links()
+    let .Ok(n) = total else {
+        return http.Response.status(500)
+    }
+    http.Response.json(200, HealthRes { ok: true, links: n })
+}
+
+layer Shorty.App: http.App needs { sql.Db, std.sys.Random } {
+    fn routes(mut b: http.RouterBuilder) fails { http.RouteConflict } {
+        b.add(.Get, "/", 0)?
+        b.add(.Post, "/api/shorten", 1)?
+        b.add(.Get, "/api/links", 2)?
+        b.add(.Get, "/health", 3)?
+        b.add(.Get, "/{code}", 4)?
+    }
+
+    fn handle(mut req: http.Request) -> http.Response {
+        if http.unmatched_response(req) is .Some(answer) {
+            return answer
+        }
+        let rid: u32 = req.route_id()
+        if rid == 0u32 {
+            home_page()
+        } else if rid == 1u32 {
+            let body: str = std.bytes.to_str(req.body_bytes()) ?? ""
+            let host: str = req.header("Host") ?? "localhost:8080"
+            shorten(body, host)
+        } else if rid == 2u32 {
+            list()
+        } else if rid == 3u32 {
+            health()
+        } else if rid == 4u32 {
+            let code: str = req.param(0) ?? ""
+            redirect(code)
+        } else {
+            http.Response.status(404)
+        }
+    }
+}
+
+pub fn main() fails { std.sys.IoError, http.RouteConflict, sql.Error } {
+    provide { std.sys.Host, sql.sqlite.Open("shorty.db", .{}), Shorty.App } {
+        init_db()?
+        std.sys.Stdio.eprintln("shorty on http://localhost:8080")
+        http.serve(8080)?
+    }
+}
+
+test "valid_url accepts http and https only" {
+    assert valid_url("https://example.com/x")
+    assert valid_url("http://localhost:8080/a")
+    assert !valid_url("ftp://example.com")
+    assert !valid_url("example.com")
+    assert !valid_url("")
+}
+
+test "valid_code accepts letters digits dash underscore" {
+    assert valid_code("abc123")
+    assert valid_code("a-b_c")
+    assert !valid_code("")
+    assert !valid_code("has space")
+    assert !valid_code("bad/code")
+}
+
+test "links round-trip in memory sqlite" {
+    provide { std.sys.Clock.Live, sql.sqlite.Memory } {
+        init_db()?
+        let _ = insert_link("abc123", "https://example.com/long")?
+        let found = find_link("abc123")?
+        let .Some(l) = found else { assert false }
+        assert l.url == "https://example.com/long"
+        assert l.clicks == 0
+        let _ = bump_clicks("abc123")?
+        let found2 = find_link("abc123")?
+        let .Some(l2) = found2 else { assert false }
+        assert l2.clicks == 1
+        assert count_links()? == 1
+        assert list_links()?.len() == 1
+        assert find_link("nope")? is .None
+    }
+}
