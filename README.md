@@ -22,9 +22,11 @@ not to use its crypto/TLS in production, and this server is plain HTTP
 ## What it does
 
 - `GET /` — a small page: paste a long URL, get a short link with a copy
-  button. Dark Blood-style UI — blood drips from the top, clicks splatter,
-  the inputs drip while you type, and the button bleeds when you submit.
-  Live stats in the footer: links created and total clicks.
+  button. Dark Blood-style UI, softened with blur and glow — blood runs
+  slowly down the wall behind the page and down the card itself, pooling
+  at the bottom; the inputs grow a thin blood trail while focused, and
+  the button bleeds when you submit. Live stats in the footer: links
+  created and total clicks.
 - `POST /api/shorten` — `{"url": "https://example.com/long", "code": "hello"}`
   → `201 {"code": "hello", "short_url": "http://127.0.0.1:8080/hello", ...}`
   Omit `code` (or send `""`) and it picks a random 6-character base62 code.
@@ -35,6 +37,10 @@ not to use its crypto/TLS in production, and this server is plain HTTP
   server and is never in the page.
 - `GET /api/links` — the 50 most recent links, newest first, with click
   counts. Needs the admin token as the `X-Admin-Token` header, else `401`.
+- `DELETE /api/links/{code}` — delete a link (the admin page has a Delete
+  button per row, with a confirm step). Same admin token, else `401`;
+  deleting a code that does not exist → `404`. The short URL stops
+  working right away.
 - `GET /health` — `{"ok": true, "links": 3, "clicks": 5}`
 
 Links live in `shorty.db` (SQLite, created on first run). Restart the binary
@@ -98,6 +104,10 @@ Verified live on Ubuntu 24.04, Blood 0.0.26, 29 Dec 2026:
   wrong token, `200` with the right one; `/admin` serves the login page
   while `/{code}` still redirects. Footer stats verified live: 2 links +
   3 clicks → `{"ok": true, "links": 2, "clicks": 3}`
+- Delete verified live: `DELETE /api/links/d2` with the token →
+  `200 {"deleted": "d2"}`, the link leaves the list, its short URL
+  goes `404`, and the totals drop; without the token → `401`, deleting
+  twice → `404`
 
 ## Limits (honest)
 
