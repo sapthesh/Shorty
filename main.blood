@@ -35,33 +35,66 @@ const HOME_HTML: str = """
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Shorty — tiny URL shortener in Blood</title>
 <style>
-body { font-family: system-ui, sans-serif; max-width: 640px; margin: 48px auto; padding: 0 16px; color: #1a1a1a; }
-h1 { font-size: 28px; } h1 span { color: #b91c1c; }
-input { width: 100%; padding: 10px; font-size: 16px; box-sizing: border-box; margin: 6px 0; }
-button { padding: 10px 18px; font-size: 16px; cursor: pointer; background: #b91c1c; color: #fff; border: 0; border-radius: 6px; }
-#result { margin: 16px 0; font-size: 18px; word-break: break-all; }
-#result a { color: #b91c1c; }
-.err { color: #b91c1c; }
-table { width: 100%; border-collapse: collapse; margin-top: 12px; }
-td, th { border-bottom: 1px solid #ddd; padding: 6px 4px; text-align: left; font-size: 14px; word-break: break-all; }
-.muted { color: #666; font-size: 14px; }
+* { box-sizing: border-box; }
+body { font-family: system-ui, -apple-system, sans-serif; margin: 0; min-height: 100vh; background: linear-gradient(160deg, #fef2f2, #fff7ed); color: #1a1a1a; display: flex; flex-direction: column; align-items: center; padding: 48px 16px; }
+.card { width: 100%; max-width: 620px; background: #fff; border: 1px solid #fee2e2; border-radius: 16px; padding: 28px; box-shadow: 0 10px 30px rgba(185, 28, 28, 0.08); }
+h1 { font-size: 30px; margin: 0 0 4px; } h1 span { color: #b91c1c; }
+.sub { color: #666; font-size: 15px; margin: 0 0 20px; }
+label { font-size: 13px; font-weight: 600; color: #444; }
+input { width: 100%; padding: 12px; font-size: 16px; border: 1px solid #ddd; border-radius: 8px; margin: 6px 0 12px; }
+input:focus { outline: 2px solid #fca5a5; border-color: #b91c1c; }
+button { padding: 12px 20px; font-size: 16px; cursor: pointer; background: #b91c1c; color: #fff; border: 0; border-radius: 8px; font-weight: 600; }
+button:hover { background: #991b1b; }
+button.ghost { background: #fff; color: #b91c1c; border: 1px solid #fecaca; padding: 8px 14px; font-size: 14px; }
+button.ghost:hover { background: #fef2f2; }
+#result { margin: 16px 0 0; font-size: 17px; word-break: break-all; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 12px; display: none; }
+#result a { color: #15803d; font-weight: 600; }
+#result .copy { float: right; }
+.err { color: #b91c1c; background: #fef2f2; border: 1px solid #fecaca; }
+#stats { color: #666; font-size: 14px; margin: 16px 0 0; text-align: center; }
+.admin { width: 100%; max-width: 620px; margin-top: 16px; }
+.admin > button { width: 100%; background: #fff; color: #444; border: 1px solid #e5e5e5; }
+#panel { display: none; background: #fff; border: 1px solid #e5e5e5; border-radius: 16px; padding: 20px 28px; margin-top: 12px; }
+#panel h2 { font-size: 18px; margin: 0 0 4px; }
+#panel p { color: #666; font-size: 13px; margin: 0 0 12px; }
+table { width: 100%; border-collapse: collapse; }
+td, th { border-bottom: 1px solid #eee; padding: 8px 4px; text-align: left; font-size: 14px; word-break: break-all; }
+th { color: #666; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
+a { color: #b91c1c; }
+footer { color: #999; font-size: 13px; margin-top: 24px; text-align: center; }
 </style>
 </head>
 <body>
+<div class="card">
 <h1>Shorty <span>&#128293;</span></h1>
-<p class="muted">A tiny URL shortener. One Blood binary, HTTP + SQLite, no framework, no JavaScript runtime on the server.</p>
+<p class="sub">A tiny URL shortener. One Blood binary, HTTP + SQLite.</p>
 <form id="f">
+<label for="url">Long URL</label>
 <input id="url" type="url" placeholder="https://example.com/a-very-long-link" required>
-<input id="code" type="text" placeholder="custom code (optional, letters/digits/-/_)" maxlength="32">
+<label for="code">Custom code <span style="font-weight:400;color:#999">(optional)</span></label>
+<input id="code" type="text" placeholder="my-link (letters, digits, - or _)" maxlength="32">
 <button type="submit">Shorten</button>
 </form>
 <div id="result"></div>
-<p class="muted" id="stats"></p>
+</div>
+<p id="stats"></p>
+<div class="admin">
+<button type="button" id="adminBtn" class="ghost">Admin &#9662;</button>
+<div id="panel">
 <h2>Recent links</h2>
+<p>Hidden from visitors — only shown here, in the admin panel.</p>
+<button type="button" id="refreshBtn" class="ghost">Refresh</button>
 <table><thead><tr><th>Short</th><th>Destination</th><th>Clicks</th></tr></thead><tbody id="rows"></tbody></table>
+</div>
+</div>
+<footer>Built with <a href="https://blood-lang.org">Blood</a> &#128293; · no tracking, links stored locally</footer>
 <script>
 function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
-async function load() {
+async function stats() {
+  var h = await (await fetch("/health")).json();
+  document.getElementById("stats").textContent = h.links + " links shortened so far.";
+}
+async function loadLinks() {
   var r = await fetch("/api/links");
   var links = await r.json();
   var html = "";
@@ -70,9 +103,15 @@ async function load() {
     html += "<tr><td><a href='/" + esc(l.code) + "'>/" + esc(l.code) + "</a></td><td>" + esc(l.url) + "</td><td>" + l.clicks + "</td></tr>";
   }
   document.getElementById("rows").innerHTML = html;
-  var h = await (await fetch("/health")).json();
-  document.getElementById("stats").textContent = h.links + " links shortened so far.";
 }
+var panelOpen = false;
+document.getElementById("adminBtn").addEventListener("click", function () {
+  panelOpen = !panelOpen;
+  document.getElementById("panel").style.display = panelOpen ? "block" : "none";
+  document.getElementById("adminBtn").innerHTML = panelOpen ? "Admin &#9652;" : "Admin &#9662;";
+  if (panelOpen) { loadLinks(); }
+});
+document.getElementById("refreshBtn").addEventListener("click", loadLinks);
 document.getElementById("f").addEventListener("submit", async function (e) {
   e.preventDefault();
   var url = document.getElementById("url").value;
@@ -81,15 +120,21 @@ document.getElementById("f").addEventListener("submit", async function (e) {
   try {
     var r = await fetch("/api/shorten", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url: url, code: code }) });
     var data = await r.json();
-    if (!r.ok) { res.innerHTML = "<span class='err'>" + esc(data.message || data.error || "failed") + "</span>"; return; }
-    res.innerHTML = "Short link: <a href='" + esc(data.short_url) + "'>" + esc(data.short_url) + "</a>";
-    load();
-  } catch (err) { res.innerHTML = "<span class='err'>request failed</span>"; }
+    if (!r.ok) { res.style.display = "block"; res.className = "err"; res.textContent = data.message || data.error || "failed"; return; }
+    res.style.display = "block"; res.className = "";
+    res.innerHTML = "<button type='button' class='ghost copy' id='copyBtn'>Copy</button><a href='" + esc(data.short_url) + "'>" + esc(data.short_url) + "</a>";
+    document.getElementById("copyBtn").addEventListener("click", function () {
+      if (navigator.clipboard) { navigator.clipboard.writeText(data.short_url); }
+      document.getElementById("copyBtn").textContent = "Copied!";
+    });
+    stats();
+  } catch (err) { res.style.display = "block"; res.className = "err"; res.textContent = "request failed"; }
 });
-load();
+stats();
 </script>
 </body>
 </html>
+
 """
 
 pub fn valid_url(url: str) -> bool {
