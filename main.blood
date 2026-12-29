@@ -25,6 +25,7 @@ pub struct ShortenRes {
 pub struct HealthRes {
     pub ok: bool,
     pub links: i64,
+    pub clicks: i64,
 }
 
 const HOME_HTML: str = """
@@ -36,93 +37,109 @@ const HOME_HTML: str = """
 <title>Shorty — tiny URL shortener in Blood</title>
 <style>
 * { box-sizing: border-box; }
-body { font-family: system-ui, -apple-system, sans-serif; margin: 0; min-height: 100vh; background: #0b0b0c radial-gradient(ellipse 80% 50% at 50% -10%, rgba(220, 38, 38, 0.25), transparent); color: #f4f4f5; display: flex; flex-direction: column; align-items: center; padding: 48px 16px; }
-.card { width: 100%; max-width: 620px; background: #161617; border: 1px solid #262628; border-top: 3px solid #dc2626; border-radius: 16px; padding: 28px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6); }
-h1 { font-size: 30px; margin: 0 0 4px; letter-spacing: -0.02em; } h1 span { color: #ef4444; }
+body { font-family: system-ui, -apple-system, sans-serif; margin: 0; min-height: 100vh; background: #0b0b0c; color: #f4f4f5; display: flex; flex-direction: column; align-items: center; padding: 48px 16px; overflow-x: hidden; }
+.bg-glow { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse 80% 50% at 50% -10%, rgba(220, 38, 38, 0.28), transparent); animation: glow-pulse 6s ease-in-out infinite; }
+@keyframes glow-pulse { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
+.topdrip { position: fixed; top: 0; width: 4px; height: 34px; background: linear-gradient(#dc2626, #7f1d1d); border-radius: 0 0 4px 4px; z-index: 5; pointer-events: none; }
+.topdrip::after { content: ""; position: absolute; left: -3px; top: 100%; width: 10px; height: 14px; background: #dc2626; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; animation: top-drip 6s ease-in infinite; }
+@keyframes top-drip { 0%, 55% { transform: translateY(0); opacity: 0; } 60% { opacity: 1; } 100% { transform: translateY(48px); opacity: 0; } }
+.topdrip.d1 { left: 8%; }
+.topdrip.d2 { left: 82%; }
+.topdrip.d2::after { animation-delay: 2s; }
+.topdrip.d3 { left: 55%; }
+.topdrip.d3::after { animation-delay: 4s; }
+.card { position: relative; z-index: 2; width: 100%; max-width: 620px; background: #161617; border: 1px solid #262628; border-top: 3px solid #dc2626; border-radius: 16px; padding: 28px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6); }
+h1 { font-size: 32px; margin: 0 0 4px; letter-spacing: -0.02em; text-shadow: 0 0 24px rgba(220, 38, 38, 0.45); }
+h1 span { color: #ef4444; }
 .sub { color: #a1a1aa; font-size: 15px; margin: 0 0 20px; }
 label { font-size: 13px; font-weight: 600; color: #d4d4d8; }
+.field { position: relative; }
 input { width: 100%; padding: 12px; font-size: 16px; background: #0f0f10; color: #f4f4f5; border: 1px solid #2e2e30; border-radius: 8px; margin: 6px 0 12px; }
 input::placeholder { color: #52525b; }
-input:focus { outline: none; border-color: #dc2626; box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.25); }
+input:focus { outline: none; border-color: #dc2626; box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.25), 0 6px 18px rgba(220, 38, 38, 0.15); }
+.field:focus-within::after { content: ""; position: absolute; left: 24px; top: 100%; width: 9px; height: 12px; margin-top: -3px; background: #dc2626; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; animation: drip-fall 1.6s ease-in infinite; z-index: 3; }
+.drop { position: absolute; top: 100%; width: 8px; height: 12px; margin-top: -3px; background: #dc2626; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; animation: drip-fall 0.9s ease-in forwards; z-index: 3; pointer-events: none; }
+@keyframes drip-fall { 0% { transform: translateY(-4px) scaleY(0.6); opacity: 0; } 25% { opacity: 1; } 70% { transform: translateY(14px) scaleY(1.3); opacity: 1; } 100% { transform: translateY(28px) scaleY(1.7); opacity: 0; } }
 button { padding: 12px 20px; font-size: 16px; cursor: pointer; background: linear-gradient(180deg, #dc2626, #991b1b); color: #fff; border: 0; border-radius: 8px; font-weight: 600; }
 button:hover { background: linear-gradient(180deg, #ef4444, #b91c1c); }
 button.ghost { background: transparent; color: #f87171; border: 1px solid #3f3f46; padding: 8px 14px; font-size: 14px; }
 button.ghost:hover { background: rgba(220, 38, 38, 0.12); border-color: #dc2626; }
+#shortenBtn { position: relative; overflow: hidden; }
+#shortenBtn span { position: relative; z-index: 1; }
+#shortenBtn.bleeding::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 100%; background: #7f1d1d; animation: bleed-fill 0.9s ease-out forwards; }
+@keyframes bleed-fill { from { transform: translateY(100%); } to { transform: translateY(0); } }
 #result { margin: 16px 0 0; font-size: 17px; word-break: break-all; background: #052e16; border: 1px solid #166534; border-radius: 8px; padding: 12px; display: none; }
 #result a { color: #4ade80; font-weight: 600; font-family: ui-monospace, monospace; }
 #result .copy { float: right; }
 .err { color: #fca5a5; background: #450a0a; border: 1px solid #7f1d1d; }
-#stats { color: #71717a; font-size: 14px; margin: 16px 0 0; text-align: center; }
-#stats b { color: #f87171; }
-.admin { width: 100%; max-width: 620px; margin-top: 16px; }
-.admin > button { width: 100%; background: #161617; color: #d4d4d8; border: 1px solid #262628; }
-#panel { display: none; background: #161617; border: 1px solid #262628; border-radius: 16px; padding: 20px 28px; margin-top: 12px; }
-#panel h2 { font-size: 18px; margin: 0 0 4px; }
-#panel h2 span { color: #ef4444; }
-#panel p { color: #a1a1aa; font-size: 13px; margin: 0 0 12px; }
-table { width: 100%; border-collapse: collapse; }
-td, th { border-bottom: 1px solid #262628; padding: 8px 4px; text-align: left; font-size: 14px; word-break: break-all; }
-th { color: #71717a; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
+footer p { margin: 0 0 6px; color: #a1a1aa; }
+footer p b { color: #f87171; }
+.hint { position: relative; z-index: 2; color: #7f1d1d; font-size: 13px; margin: 10px 0 0; text-align: center; }
+.splat { position: fixed; width: 80px; height: 80px; pointer-events: none; z-index: 60; background: radial-gradient(circle at 30% 30%, #dc2626 18%, transparent 19%), radial-gradient(circle at 65% 40%, #991b1b 14%, transparent 15%), radial-gradient(circle at 45% 65%, #b91c1c 20%, transparent 21%), radial-gradient(circle at 70% 70%, #7f1d1d 10%, transparent 11%), radial-gradient(circle at 25% 70%, #dc2626 8%, transparent 9%); animation: splat-fade 1.4s ease-out forwards; }
+@keyframes splat-fade { 0% { transform: scale(0.4); opacity: 1; } 20% { transform: scale(1.15); } 100% { transform: scale(1); opacity: 0; } }
 a { color: #f87171; }
-footer { color: #52525b; font-size: 13px; margin-top: 24px; text-align: center; }
+footer { position: relative; z-index: 2; color: #52525b; font-size: 13px; margin-top: 24px; text-align: center; }
 </style>
 </head>
 <body>
+<div class="bg-glow"></div>
+<div class="topdrip d1"></div>
+<div class="topdrip d2"></div>
+<div class="topdrip d3"></div>
 <div class="card">
 <h1>Shorty <span>&#128293;</span></h1>
 <p class="sub">A tiny URL shortener. One Blood binary, HTTP + SQLite.</p>
 <form id="f">
 <label for="url">Long URL</label>
-<input id="url" type="url" placeholder="https://example.com/a-very-long-link" required>
+<div class="field"><input id="url" type="url" placeholder="https://example.com/a-very-long-link" required></div>
 <label for="code">Custom code <span style="font-weight:400;color:#71717a">(optional)</span></label>
-<input id="code" type="text" placeholder="my-link (letters, digits, - or _)" maxlength="32">
-<button type="submit">Shorten</button>
+<div class="field"><input id="code" type="text" placeholder="my-link (letters, digits, - or _)" maxlength="32"></div>
+<button type="submit" id="shortenBtn"><span>Shorten</span></button>
 </form>
 <div id="result"></div>
 </div>
-<p id="stats"></p>
-<div class="admin">
-<button type="button" id="adminBtn" class="ghost">Admin &#9662;</button>
-<div id="panel">
-<h2>Recent links <span>&#128293;</span></h2>
-<p>Hidden from visitors — only shown here, in the admin panel.</p>
-<button type="button" id="refreshBtn" class="ghost">Refresh</button>
-<table><thead><tr><th>Short</th><th>Destination</th><th>Clicks</th></tr></thead><tbody id="rows"></tbody></table>
-</div>
-</div>
-<footer>Built with <a href="https://blood-lang.org">Blood</a> &#128293; · no tracking, links stored locally</footer>
+<p class="hint">&#128293; Click anywhere&hellip; if you dare.</p>
+<footer><p id="footStats"></p>Built with <a href="https://blood-lang.org">Blood</a> &#128293; · <a href="https://github.com/sapthesh/Shorty" style="display:inline-flex;align-items:center;gap:4px;"><svg height="14" width="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>GitHub</a> · no tracking, links stored locally</footer>
 <script>
 function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+function spawnSplat(x, y) {
+  var s = document.createElement("div");
+  s.className = "splat";
+  s.style.left = (x - 40) + "px";
+  s.style.top = (y - 40) + "px";
+  document.body.appendChild(s);
+  setTimeout(function () { s.remove(); }, 1400);
+}
+document.addEventListener("click", function (e) { spawnSplat(e.clientX, e.clientY); });
+function drip(input) {
+  var d = document.createElement("span");
+  d.className = "drop";
+  d.style.left = (10 + Math.random() * 70) + "%";
+  input.parentElement.appendChild(d);
+  setTimeout(function () { d.remove(); }, 900);
+}
+document.getElementById("url").addEventListener("input", function () { drip(this); });
+document.getElementById("code").addEventListener("input", function () { drip(this); });
 async function stats() {
   var h = await (await fetch("/health")).json();
-  document.getElementById("stats").innerHTML = "<b>" + h.links + "</b> links shortened so far.";
+  document.getElementById("footStats").innerHTML = "<b>" + h.links + "</b> links created · <b>" + h.clicks + "</b> clicks";
 }
-async function loadLinks() {
-  var r = await fetch("/api/links");
-  var links = await r.json();
-  var html = "";
-  for (var i = 0; i < links.length; i++) {
-    var l = links[i];
-    html += "<tr><td><a href='/" + esc(l.code) + "'>/" + esc(l.code) + "</a></td><td>" + esc(l.url) + "</td><td>" + l.clicks + "</td></tr>";
-  }
-  document.getElementById("rows").innerHTML = html;
-}
-var panelOpen = false;
-document.getElementById("adminBtn").addEventListener("click", function () {
-  panelOpen = !panelOpen;
-  document.getElementById("panel").style.display = panelOpen ? "block" : "none";
-  document.getElementById("adminBtn").innerHTML = panelOpen ? "Admin &#9652;" : "Admin &#9662;";
-  if (panelOpen) { loadLinks(); }
-});
-document.getElementById("refreshBtn").addEventListener("click", loadLinks);
 document.getElementById("f").addEventListener("submit", async function (e) {
   e.preventDefault();
   var url = document.getElementById("url").value;
   var code = document.getElementById("code").value;
   var res = document.getElementById("result");
+  var btn = document.getElementById("shortenBtn");
+  var label = btn.querySelector("span");
+  btn.classList.add("bleeding");
+  label.textContent = "Bleeding...";
+  var r0 = btn.getBoundingClientRect();
+  spawnSplat(r0.left + r0.width / 2, r0.top + r0.height / 2);
   try {
     var r = await fetch("/api/shorten", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url: url, code: code }) });
     var data = await r.json();
+    btn.classList.remove("bleeding");
+    label.textContent = "Shorten";
     if (!r.ok) { res.style.display = "block"; res.className = "err"; res.textContent = data.message || data.error || "failed"; return; }
     res.style.display = "block"; res.className = "";
     res.innerHTML = "<button type='button' class='ghost copy' id='copyBtn'>Copy</button><a href='" + esc(data.short_url) + "'>" + esc(data.short_url) + "</a>";
@@ -131,9 +148,115 @@ document.getElementById("f").addEventListener("submit", async function (e) {
       document.getElementById("copyBtn").textContent = "Copied!";
     });
     stats();
-  } catch (err) { res.style.display = "block"; res.className = "err"; res.textContent = "request failed"; }
+  } catch (err) {
+    btn.classList.remove("bleeding");
+    label.textContent = "Shorten";
+    res.style.display = "block"; res.className = "err"; res.textContent = "request failed";
+  }
 });
 stats();
+</script>
+</body>
+</html>
+
+"""
+
+const ADMIN_HTML: str = """
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shorty — admin</title>
+<style>
+* { box-sizing: border-box; }
+body { font-family: system-ui, -apple-system, sans-serif; margin: 0; min-height: 100vh; background: #0b0b0c radial-gradient(ellipse 80% 50% at 50% -10%, rgba(220, 38, 38, 0.25), transparent); color: #f4f4f5; display: flex; flex-direction: column; align-items: center; padding: 48px 16px; }
+.card { width: 100%; max-width: 620px; background: #161617; border: 1px solid #262628; border-top: 3px solid #dc2626; border-radius: 16px; padding: 28px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6); }
+h1 { font-size: 26px; margin: 0 0 4px; }
+h1 span { color: #ef4444; }
+.sub { color: #a1a1aa; font-size: 14px; margin: 0 0 20px; }
+label { font-size: 13px; font-weight: 600; color: #d4d4d8; }
+input { width: 100%; padding: 12px; font-size: 16px; background: #0f0f10; color: #f4f4f5; border: 1px solid #2e2e30; border-radius: 8px; margin: 6px 0 12px; }
+input::placeholder { color: #52525b; }
+input:focus { outline: none; border-color: #dc2626; box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.25); }
+button { padding: 12px 20px; font-size: 16px; cursor: pointer; background: linear-gradient(180deg, #dc2626, #991b1b); color: #fff; border: 0; border-radius: 8px; font-weight: 600; }
+button:hover { background: linear-gradient(180deg, #ef4444, #b91c1c); }
+button.ghost { background: transparent; color: #f87171; border: 1px solid #3f3f46; padding: 8px 14px; font-size: 14px; }
+button.ghost:hover { background: rgba(220, 38, 38, 0.12); border-color: #dc2626; }
+.err { color: #fca5a5; background: #450a0a; border: 1px solid #7f1d1d; border-radius: 8px; padding: 12px; margin: 12px 0 0; display: none; font-size: 14px; }
+#panel { display: none; }
+#panel h2 { font-size: 18px; margin: 0 0 12px; }
+table { width: 100%; border-collapse: collapse; }
+td, th { border-bottom: 1px solid #262628; padding: 8px 4px; text-align: left; font-size: 14px; word-break: break-all; }
+th { color: #71717a; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
+a { color: #f87171; }
+.row { display: flex; gap: 8px; margin-top: 16px; }
+footer { color: #52525b; font-size: 13px; margin-top: 24px; text-align: center; }
+</style>
+</head>
+<body>
+<div class="card">
+<h1>Admin <span>&#128293;</span></h1>
+<p class="sub">Only the admin token opens this. The token lives in SHORTY_ADMIN_TOKEN on the server — it is never in this page.</p>
+<form id="loginForm">
+<label for="token">Admin token</label>
+<input id="token" type="password" placeholder="paste the admin token" autocomplete="off" required>
+<button type="submit">Unlock</button>
+</form>
+<div class="err" id="loginErr"></div>
+<div id="panel">
+<h2>Recent links</h2>
+<p id="totals" class="sub"></p>
+<table><thead><tr><th>Short</th><th>Destination</th><th>Clicks</th></tr></thead><tbody id="rows"></tbody></table>
+<div class="row">
+<button type="button" id="refreshBtn" class="ghost">Refresh</button>
+<button type="button" id="logoutBtn" class="ghost">Forget token</button>
+</div>
+</div>
+</div>
+<footer><a href="/">Back to Shorty</a> · <a href="https://github.com/sapthesh/Shorty">GitHub</a></footer>
+<script>
+function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+var token = sessionStorage.getItem("shorty_admin_token") || "";
+async function loadLinks() {
+  var err = document.getElementById("loginErr");
+  var r = await fetch("/api/links", { headers: { "X-Admin-Token": token } });
+  if (!r.ok) {
+    var data = await r.json().catch(function () { return {}; });
+    document.getElementById("panel").style.display = "none";
+    document.getElementById("loginForm").style.display = "block";
+    err.style.display = "block";
+    err.textContent = data.message || "wrong token — try again";
+    return;
+  }
+  err.style.display = "none";
+  var links = await r.json();
+  var html = "";
+  for (var i = 0; i < links.length; i++) {
+    var l = links[i];
+    html += "<tr><td><a href='/" + esc(l.code) + "'>/" + esc(l.code) + "</a></td><td>" + esc(l.url) + "</td><td>" + l.clicks + "</td></tr>";
+  }
+  document.getElementById("rows").innerHTML = html;
+  var h = await (await fetch("/health")).json();
+  document.getElementById("totals").textContent = h.links + " links · " + h.clicks + " clicks";
+  document.getElementById("loginForm").style.display = "none";
+  document.getElementById("panel").style.display = "block";
+}
+document.getElementById("loginForm").addEventListener("submit", function (e) {
+  e.preventDefault();
+  token = document.getElementById("token").value;
+  sessionStorage.setItem("shorty_admin_token", token);
+  loadLinks();
+});
+document.getElementById("refreshBtn").addEventListener("click", loadLinks);
+document.getElementById("logoutBtn").addEventListener("click", function () {
+  token = "";
+  sessionStorage.removeItem("shorty_admin_token");
+  document.getElementById("panel").style.display = "none";
+  document.getElementById("loginForm").style.display = "block";
+  document.getElementById("token").value = "";
+});
+if (token) { loadLinks(); }
 </script>
 </body>
 </html>
@@ -187,6 +310,10 @@ pub fn count_links() -> i64 needs { sql.Db } fails { sql.Error } {
     sql"SELECT count(*) FROM links".scalar<i64>()?
 }
 
+pub fn count_clicks() -> i64 needs { sql.Db } fails { sql.Error } {
+    sql"SELECT coalesce(sum(clicks), 0) FROM links".scalar<i64>()?
+}
+
 pub fn insert_link(code: str, url: str) -> i64 needs { sql.Db } fails { sql.Error } {
     sql"INSERT INTO links(code, url, clicks) VALUES($code, $url, 0)".exec()?
 }
@@ -197,6 +324,10 @@ pub fn bump_clicks(code: str) -> i64 needs { sql.Db } fails { sql.Error } {
 
 pub fn home_page() -> http.Response {
     http.Response.text(200, HOME_HTML.clone()).with_content_type("text/html; charset=utf-8")
+}
+
+pub fn admin_page() -> http.Response {
+    http.Response.text(200, ADMIN_HTML.clone()).with_content_type("text/html; charset=utf-8")
 }
 
 pub fn shorten(body: str, host: str) -> http.Response needs { sql.Db, std.sys.Random } {
@@ -266,7 +397,18 @@ pub fn redirect(code: str) -> http.Response needs { sql.Db } {
     http.Response.text(404, "no such short link\n")
 }
 
-pub fn list() -> http.Response needs { sql.Db } {
+pub fn list(token: Option<str>) -> http.Response needs { sql.Db, std.sys.Env } {
+    let stored: Option<str> = std.sys.Env.var("SHORTY_ADMIN_TOKEN")
+    let allowed: bool = match stored {
+        .Some(t) => match token {
+            .Some(given) => given == t,
+            .None => false,
+        },
+        .None => false,
+    }
+    if !allowed {
+        return http.Response.error_json(401, "unauthorized", "admin token required: set SHORTY_ADMIN_TOKEN on the server and send it as X-Admin-Token")
+    }
     let links = try list_links()
     let .Ok(rows) = links else {
         return http.Response.status(500)
@@ -279,16 +421,21 @@ pub fn health() -> http.Response needs { sql.Db } {
     let .Ok(n) = total else {
         return http.Response.status(500)
     }
-    http.Response.json(200, HealthRes { ok: true, links: n })
+    let clicked = try count_clicks()
+    let .Ok(c) = clicked else {
+        return http.Response.status(500)
+    }
+    http.Response.json(200, HealthRes { ok: true, links: n, clicks: c })
 }
 
-layer Shorty.App: http.App needs { sql.Db, std.sys.Random } {
+layer Shorty.App: http.App needs { sql.Db, std.sys.Random, std.sys.Env } {
     fn routes(mut b: http.RouterBuilder) fails { http.RouteConflict } {
         b.add(.Get, "/", 0)?
         b.add(.Post, "/api/shorten", 1)?
         b.add(.Get, "/api/links", 2)?
         b.add(.Get, "/health", 3)?
-        b.add(.Get, "/{code}", 4)?
+        b.add(.Get, "/admin", 4)?
+        b.add(.Get, "/{code}", 5)?
     }
 
     fn handle(mut req: http.Request) -> http.Response {
@@ -303,10 +450,12 @@ layer Shorty.App: http.App needs { sql.Db, std.sys.Random } {
             let host: str = req.header("Host") ?? "localhost:8080"
             shorten(body, host)
         } else if rid == 2u32 {
-            list()
+            list(req.header("X-Admin-Token"))
         } else if rid == 3u32 {
             health()
         } else if rid == 4u32 {
+            admin_page()
+        } else if rid == 5u32 {
             let code: str = req.param(0) ?? ""
             redirect(code)
         } else {
