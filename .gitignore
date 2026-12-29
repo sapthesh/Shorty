@@ -1,0 +1,13 @@
+.blood/
+*.exe
+*.dll
+*.pdb
+*.lib
+*.exp
+*.o
+*.obj
+/shorty
+shorty-bin
+shorty.db
+shorty.db-wal
+shorty.db-shm
