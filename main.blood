@@ -270,8 +270,8 @@ layer Shorty.App: http.App needs { sql.Db, std.sys.Random } {
 pub fn main() fails { std.sys.IoError, http.RouteConflict, sql.Error } {
     provide { std.sys.Host, sql.sqlite.Open("shorty.db", .{}), Shorty.App } {
         init_db()?
-        std.sys.Stdio.eprintln("shorty on http://localhost:8080")
-        http.serve(8080)?
+        std.sys.Stdio.eprintln("shorty on http://0.0.0.0:8080")
+        http.serve_with(8080, http.ServeOptions { addr: http.ANY_ADDR }, |_ms: u64| -> http.TickAction { http.TickAction.Continue })?
     }
 }
 
