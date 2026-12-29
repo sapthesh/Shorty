@@ -5,7 +5,8 @@
   <a href="https://github.com/sapthesh/Shorty/commits"><img src="https://img.shields.io/github/last-commit/sapthesh/Shorty" alt="Last commit"></a>
   <a href="https://blood-lang.org"><img src="https://img.shields.io/badge/Blood-0.0.26-b91c1c" alt="Blood 0.0.26"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="License: MIT"></a>
-  <img src="https://komarev.com/ghpvc/?username=sapthesh&repo=Shorty&color=b91c1c&label=views" alt="views">
+  <a href="https://hits.sh/github.com/sapthesh/Shorty/"><img alt="Hits" src="https://hits.sh/github.com/sapthesh/Shorty.svg"/></a>
+<a href="https://hits.sh/github.com/sapthesh/Shorty/"><img alt="Hits" src="https://hits.sh/github.com/sapthesh/Shorty.svg?view=today-total&color=fe7d37"/></a>
 </p>
 
 # Shorty — a tiny URL shortener in Blood 🩸
