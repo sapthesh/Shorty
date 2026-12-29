@@ -1,5 +1,7 @@
 # Shorty in Docker — build the Blood binary, ship only the binary.
-# The binary needs only glibc + libm, so the runtime image stays small.
+# The binary needs only glibc + libm, but it must run on the SAME distro
+# version it was built on: Ubuntu 24.04's glibc is 2.39 and the binary
+# needs GLIBC_2.38, which Debian bookworm's glibc 2.36 does not have.
 # It listens on 0.0.0.0:8080 and keeps links in /data/shorty.db —
 # mount a persistent volume at /data so links survive redeploys.
 
@@ -13,7 +15,7 @@ WORKDIR /src
 COPY main.blood package.blood package.lock ./
 RUN blood build --release -o shorty-bin
 
-FROM debian:bookworm-slim
+FROM ubuntu:24.04
 RUN mkdir -p /data
 COPY --from=build /src/shorty-bin /usr/local/bin/shorty
 WORKDIR /data
