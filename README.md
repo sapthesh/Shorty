@@ -23,13 +23,14 @@ not to use its crypto/TLS in production, and this server is plain HTTP
 ## What it does
 
 - `GET /` — a small page: paste a long URL, get a short link with a copy
-  button. Dark gothic horror: blackletter title (UnifrakturMaguntia,
+  button. Dark gothic horror: readable blackletter title (Pirata One,
   embedded in the binary, no webfont request), carved-stone inputs with
   a blood-red glow on focus, a double-framed card, red and black only,
   blood as the only motif — no skeletons, no beasts, nothing else.
-  Blood runs slowly down the wall and the card, pooling at the bottom;
-  the button bleeds when you submit. Live stats in the footer: links
-  created and total clicks.
+  Blood finds its own way down the wall and the card on winding paths,
+  pooling at the bottom; a drop hangs from the title, and the button
+  bleeds when you submit. Live stats in the footer: links created and
+  total clicks — lifetime totals, so deleting a link never resets them.
 - `POST /api/shorten` — `{"url": "https://example.com/long", "code": "hello"}`
   → `201 {"code": "hello", "short_url": "http://127.0.0.1:8080/hello", ...}`
   Omit `code` (or send `""`) and it picks a random 6-character base62 code.
@@ -44,7 +45,8 @@ not to use its crypto/TLS in production, and this server is plain HTTP
   button per row, with a confirm step). Same admin token, else `401`;
   deleting a code that does not exist → `404`. The short URL stops
   working right away.
-- `GET /health` — `{"ok": true, "links": 3, "clicks": 5}`
+- `GET /health` — `{"ok": true, "links": 3, "clicks": 5}` — lifetime
+  totals kept in a `stats` table, so deleting a link never resets them
 
 Links live in `shorty.db` (SQLite, created on first run). Restart the binary
 and your links are still there.
@@ -91,8 +93,11 @@ One file, `main.blood` (~500 lines):
   and `/admin` is a separate page that is not linked from the homepage
 - The HTML pages are embedded in the binary as string constants; the only
   JavaScript is the pages' own `fetch` calls. The gothic title font
-  (UnifrakturMaguntia, SIL Open Font License) is embedded as base64
+  (Pirata One, SIL Open Font License) is embedded as base64
   woff2 inside both pages, so the pages make no external requests at all
+- `stats` table — `created` and `clicks` counters, bumped on every
+  shorten and redirect and never decremented, so `/health` reports
+  lifetime totals even after links are deleted
 
 ## Measured, not claimed
 
@@ -113,9 +118,14 @@ Verified live on Ubuntu 24.04, Blood 0.0.26, 29 Dec 2026:
   `200 {"deleted": "d2"}`, the link leaves the list, its short URL
   goes `404`, and the totals drop; without the token → `401`, deleting
   twice → `404`
-- Gothic UI verified live: both pages serve the embedded UnifrakturMaguntia
+- Gothic UI verified live: both pages serve the embedded Pirata One
   font (`data:font/woff2;base64`, no external request), no splash code
   remains, and shorten / redirect / health / delete all still behave
+- Stats persistence verified live: 2 links + 3 clicks, delete the link
+  that had 2 clicks → `/health` still reads
+  `{"ok": true, "links": 2, "clicks": 3}` while the list and the short
+  URL itself are gone. The same holds in `blood test` (4/4 passed,
+  including a stats-survive-delete test)
 
 ## Limits (honest)
 
