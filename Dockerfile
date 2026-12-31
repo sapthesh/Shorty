@@ -9,7 +9,11 @@ FROM ubuntu:24.04 AS build
 RUN apt-get update \
     && apt-get install -y --no-install-recommends curl ca-certificates clang git \
     && rm -rf /var/lib/apt/lists/*
-RUN curl -fsSL https://blood-lang.org/install.sh | sh
+RUN curl -fsSL https://blood-lang.org/install.sh | sh -s -- --version 0.0.26
+# Blood is pinned to 0.0.26 on purpose: the installer defaults to the
+# latest release, and 0.0.28 broke this build (Grant needs a field
+# 'source' — package.blood uses the 0.0.26 Grant shape). package.lock
+# pins 0.0.26 too. Bump both together, never one alone.
 ENV PATH="/root/.blood/bin:$PATH"
 WORKDIR /src
 COPY main.blood package.blood package.lock ./
