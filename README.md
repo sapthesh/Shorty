@@ -27,9 +27,13 @@ not to use its crypto/TLS in production, and this server is plain HTTP
   embedded in the binary, no webfont request), carved-stone inputs with
   a blood-red glow on focus, a double-framed card, red and black only,
   blood as the only motif — no skeletons, no beasts, nothing else.
-  Blood finds its own way down the wall and the card on winding paths,
-  pooling at the bottom; a drop hangs from the title, and the button
-  bleeds when you submit. Live stats in the footer: links created and
+  Blood falls as real canvas drops down the wall and the card face, each
+  at its own speed and wandering sideways as it slides, leaving a fading
+  trail behind it — the trail is where the drop has been, so the drop is
+  never left behind by its own line. Drops that reach the bottom ripple
+  the pool; a drop hangs from the title, the button bleeds when you
+  submit, and clicking a button or a link makes a small blood splash at
+  the click point, gone in half a second. Live stats in the footer: links created and
   total clicks — lifetime totals, so deleting a link never resets them.
 - `POST /api/shorten` — `{"url": "https://example.com/long", "code": "hello"}`
   → `201 {"code": "hello", "short_url": "http://127.0.0.1:8080/hello", ...}`
@@ -119,8 +123,16 @@ Verified live on Ubuntu 24.04, Blood 0.0.26, 29 Dec 2026:
   goes `404`, and the totals drop; without the token → `401`, deleting
   twice → `404`
 - Gothic UI verified live: both pages serve the embedded Pirata One
-  font (`data:font/woff2;base64`, no external request), no splash code
-  remains, and shorten / redirect / health / delete all still behave
+  font (`data:font/woff2;base64`, no external request), and shorten /
+  redirect / health / delete all still behave
+- Blood rain verified by driving the page's real JavaScript in Node
+  against canvas stubs (no headless browser on this machine, so the
+  motion was checked this way, not by watching it render): drops fall
+  at their own speeds, the trail fades behind each drop, drops that
+  reach the bottom ripple the pool, the pool is redrawn every frame,
+  and the click splash fires only on buttons and links, at the click
+  point, with 7 droplets. The old SVG trails are gone — no `offset-path`
+  or `walldrip`/`carddrip` code remains on either page
 - Stats persistence verified live: 2 links + 3 clicks, delete the link
   that had 2 clicks → `/health` still reads
   `{"ok": true, "links": 2, "clicks": 3}` while the list and the short
