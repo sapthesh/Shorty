@@ -48,35 +48,17 @@ body { font-family: Georgia, 'Times New Roman', serif; margin: 0; min-height: 10
 .bg-glow { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse 80% 50% at 50% -10%, rgba(220, 38, 38, 0.3), transparent), radial-gradient(ellipse 70% 40% at 50% 112%, rgba(127, 29, 29, 0.35), transparent); animation: glow-pulse 7s ease-in-out infinite; }
 @keyframes glow-pulse { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
 .vignette { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse 90% 90% at 50% 45%, transparent 50%, rgba(0, 0, 0, 0.65)); }
-.walldrip { position: fixed; top: 0; width: 40px; height: 400px; z-index: 1; pointer-events: none; }
-.walldrip svg { display: block; }
-.walldrip path { fill: none; stroke: #dc2626; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100; opacity: 0; animation: wall-draw 30s linear infinite; }
-@keyframes wall-draw { 0% { stroke-dashoffset: 100; opacity: 0; } 5% { opacity: 0.9; } 70% { stroke-dashoffset: 0; opacity: 0.9; } 85% { opacity: 0.6; } 100% { stroke-dashoffset: 0; opacity: 0; } }
-.walldrip i { position: absolute; top: 0; left: 0; width: 12px; height: 16px; background: #b91c1c; border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%; filter: blur(0.5px); offset-anchor: center; offset-rotate: auto; offset-distance: 0%; opacity: 0; animation: wall-head 30s linear infinite; }
-@keyframes wall-head { 0% { offset-distance: 0%; opacity: 0; } 5% { opacity: 1; } 85% { opacity: 1; } 100% { offset-distance: 100%; opacity: 0; } }
-.walldrip.w1 { left: 6%; }
-.walldrip.w1 path, .walldrip.w1 i { animation-duration: 30s; }
-.walldrip.w1 i { offset-path: path('M20,0 C10,55 30,95 18,150 C8,200 28,250 20,300 C16,340 24,375 20,400'); }
-.walldrip.w2 { left: 88%; }
-.walldrip.w2 path, .walldrip.w2 i { animation-duration: 36s; animation-delay: 9s; }
-.walldrip.w2 i { offset-path: path('M20,0 C32,70 12,120 24,180 C32,240 10,290 20,350 C24,375 16,390 20,400'); }
-.walldrip.w3 { left: 47%; }
-.walldrip.w3 path, .walldrip.w3 i { animation-duration: 42s; animation-delay: 16s; }
-.walldrip.w3 i { offset-path: path('M20,0 C14,80 28,140 16,210 C8,270 26,320 20,400'); }
 .card { position: relative; z-index: 2; width: 100%; max-width: 620px; background: rgba(12, 10, 10, 0.88); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid #3f1d1d; outline: 1px solid rgba(153, 27, 27, 0.35); outline-offset: -9px; border-radius: 6px; padding: 32px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6), inset 0 0 60px rgba(127, 29, 29, 0.12); }
-.carddrip { position: absolute; top: 6px; width: 30px; height: 160px; z-index: 1; pointer-events: none; }
-.carddrip svg { display: block; }
-.carddrip path { fill: none; stroke: #dc2626; stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100; opacity: 0; animation: card-draw 18s linear infinite; }
-@keyframes card-draw { 0% { stroke-dashoffset: 100; opacity: 0; } 8% { opacity: 0.85; } 70% { stroke-dashoffset: 0; opacity: 0.85; } 88% { opacity: 0.6; } 100% { stroke-dashoffset: 0; opacity: 0; } }
-.carddrip i { position: absolute; top: 0; left: 0; width: 10px; height: 13px; background: #b91c1c; border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%; filter: blur(0.5px); offset-anchor: center; offset-rotate: auto; offset-distance: 0%; opacity: 0; animation: card-head 18s linear infinite; }
-@keyframes card-head { 0% { offset-distance: 0%; opacity: 0; } 8% { opacity: 1; } 88% { opacity: 1; } 100% { offset-distance: 100%; opacity: 0; } }
-.carddrip.c1 { left: 12%; }
-.carddrip.c1 i { offset-path: path('M15,0 C8,40 22,70 12,110 C8,135 18,150 15,160'); }
-.carddrip.c2 { left: 80%; }
-.carddrip.c2 path, .carddrip.c2 i { animation-duration: 26s; animation-delay: 8s; }
-.carddrip.c2 i { offset-path: path('M15,0 C22,35 8,75 20,115 C24,140 12,150 15,160'); }
-.pool { position: absolute; bottom: 8px; left: 28px; width: 100px; height: 12px; background: radial-gradient(ellipse, rgba(127, 29, 29, 0.7), transparent 70%); filter: blur(3px); border-radius: 50%; pointer-events: none; animation: pool-pulse 6s ease-in-out infinite; }
+.pool { position: absolute; z-index: 1; bottom: 8px; left: 28px; width: 100px; height: 12px; background: radial-gradient(ellipse, rgba(127, 29, 29, 0.7), transparent 70%); filter: blur(3px); border-radius: 50%; pointer-events: none; animation: pool-pulse 6s ease-in-out infinite; }
 @keyframes pool-pulse { 0%, 100% { transform: scaleX(1); opacity: 0.5; } 50% { transform: scaleX(1.15); opacity: 0.8; } }
+#wallCanvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+#cardCanvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; border-radius: 6px; }
+.card h1, .card .rule, .card .sub, .card form, .card #result { position: relative; z-index: 1; }
+.splash { position: fixed; z-index: 999; width: 0; height: 0; pointer-events: none; }
+.splash b { position: absolute; left: -6px; top: -6px; width: 12px; height: 12px; border-radius: 50%; background: #b91c1c; animation: splash-pop 0.55s ease-out forwards; }
+.splash i { position: absolute; left: -2px; top: -2px; width: var(--r); height: var(--r); border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; background: #dc2626; animation: splash-fly 0.55s ease-out forwards; }
+@keyframes splash-pop { from { transform: scale(0.4); opacity: 1; } to { transform: scale(1.6); opacity: 0; } }
+@keyframes splash-fly { from { transform: translate(0, 0) scale(1); opacity: 1; } to { transform: translate(var(--dx), var(--dy)) scale(0.6); opacity: 0; } }
 h1 { position: relative; font-family: 'Pirata One', Georgia, serif; font-size: 54px; font-weight: 400; margin: 0; text-align: center; color: #dc2626; letter-spacing: 0.02em; text-shadow: 0 0 26px rgba(220, 38, 38, 0.5), 0 3px 0 #2a0505; }
 .tdrip { position: absolute; right: 28%; top: 100%; width: 2px; height: 18px; background: linear-gradient(#dc2626, rgba(127, 29, 29, 0)); }
 .tdrip::after { content: ""; position: absolute; bottom: -10px; left: -4px; width: 10px; height: 13px; background: #b91c1c; border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%; filter: blur(0.4px); animation: tdrip-pulse 3s ease-in-out infinite; }
@@ -116,12 +98,9 @@ footer p b { color: #f87171; }
 <body>
 <div class="bg-glow"></div>
 <div class="vignette"></div>
-<div class="walldrip w1"><svg viewBox="0 0 40 400" width="40" height="400" aria-hidden="true"><path d="M20,0 C10,55 30,95 18,150 C8,200 28,250 20,300 C16,340 24,375 20,400" pathLength="100"/></svg><i></i></div>
-<div class="walldrip w2"><svg viewBox="0 0 40 400" width="40" height="400" aria-hidden="true"><path d="M20,0 C32,70 12,120 24,180 C32,240 10,290 20,350 C24,375 16,390 20,400" pathLength="100"/></svg><i></i></div>
-<div class="walldrip w3"><svg viewBox="0 0 40 400" width="40" height="400" aria-hidden="true"><path d="M20,0 C14,80 28,140 16,210 C8,270 26,320 20,400" pathLength="100"/></svg><i></i></div>
+<canvas id="wallCanvas" aria-hidden="true"></canvas>
 <div class="card">
-<div class="carddrip c1"><svg viewBox="0 0 30 160" width="30" height="160" aria-hidden="true"><path d="M15,0 C8,40 22,70 12,110 C8,135 18,150 15,160" pathLength="100"/></svg><i></i></div>
-<div class="carddrip c2"><svg viewBox="0 0 30 160" width="30" height="160" aria-hidden="true"><path d="M15,0 C22,35 8,75 20,115 C24,140 12,150 15,160" pathLength="100"/></svg><i></i></div>
+<canvas id="cardCanvas" aria-hidden="true"></canvas>
 <div class="pool"></div>
 <h1>Shorty<span class="tdrip"></span></h1>
 <div class="rule"><i></i></div>
@@ -138,6 +117,100 @@ footer p b { color: #f87171; }
 <p class="hint">Blood runs down these walls. Watch it slide.</p>
 <footer><p id="footStats"></p>Built with <a href="https://blood-lang.org">Blood</a> &#128293; · <a href="https://github.com/sapthesh/Shorty" style="display:inline-flex;align-items:center;gap:4px;"><svg height="14" width="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>GitHub</a> · no tracking, links stored locally</footer>
 <script>
+/* Blood rain, after rafaelcastrocouto's "Blood" pen: each drop is a real
+   object sliding down at its own speed, wandering sideways as it falls.
+   The trail is just where the drop has been, so the drop can never be
+   left behind by its own line. Drops that reach the bottom feed the pool. */
+function bloodRain(canvas, o) {
+  if (!canvas || !canvas.getContext) { return; }
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) { return; }
+  var ctx = canvas.getContext('2d');
+  var W = 0, H = 0, drops = [], ripples = [], last = 0;
+  function resize() {
+    var r = canvas.getBoundingClientRect();
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = r.width; H = r.height;
+    canvas.width = Math.max(1, Math.round(W * dpr));
+    canvas.height = Math.max(1, Math.round(H * dpr));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  function spawn(top) {
+    return {
+      x: 8 + Math.random() * Math.max(1, W - 16),
+      y: top ? -16 - Math.random() * 160 : Math.random() * H,
+      r: o.rMin + Math.random() * (o.rMax - o.rMin),
+      v: o.vMin + Math.random() * (o.vMax - o.vMin),
+      ph: Math.random() * Math.PI * 2,
+      wob: 6 + Math.random() * 14,
+      wobSp: 0.0006 + Math.random() * 0.0012,
+      a: 0.5 + Math.random() * 0.4
+    };
+  }
+  function frame(t) {
+    var dt = Math.min(50, t - (last || t)); last = t;
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.fillStyle = 'rgba(0,0,0,0.008)';
+    ctx.fillRect(0, 0, W, H);
+    ctx.globalCompositeOperation = 'source-over';
+    if (o.pool) {
+      var pw = 90 * (1 + 0.08 * Math.sin(t / 900));
+      var pg = ctx.createRadialGradient(W / 2, H - 4, 2, W / 2, H - 4, pw);
+      pg.addColorStop(0, 'rgba(127,29,29,0.55)');
+      pg.addColorStop(1, 'rgba(127,29,29,0)');
+      ctx.fillStyle = pg;
+      ctx.beginPath(); ctx.ellipse(W / 2, H - 2, pw, 9, 0, 0, Math.PI * 2); ctx.fill();
+      for (var j = ripples.length - 1; j >= 0; j--) {
+        var rp = ripples[j]; rp.age += dt;
+        if (rp.age > 900) { ripples.splice(j, 1); continue; }
+        var k = rp.age / 900;
+        ctx.strokeStyle = 'rgba(220,38,38,' + (0.5 * (1 - k)) + ')';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.ellipse(rp.x, H - 5, 6 + k * 26, 3 + k * 5, 0, 0, Math.PI * 2); ctx.stroke();
+      }
+    }
+    for (var i = 0; i < drops.length; i++) {
+      var d = drops[i];
+      d.ph += d.wobSp * dt;
+      d.x += Math.sin(d.ph) * d.wob * dt / 1000;
+      d.y += d.v * dt / 1000;
+      if (d.x < 4) { d.x = 4; } if (d.x > W - 4) { d.x = W - 4; }
+      ctx.fillStyle = 'rgba(185,28,28,' + d.a + ')';
+      ctx.beginPath(); ctx.ellipse(d.x, d.y, d.r * 0.62, d.r, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(220,38,38,' + (d.a * 0.8) + ')';
+      ctx.beginPath(); ctx.ellipse(d.x - d.r * 0.1, d.y - d.r * 0.35, d.r * 0.3, d.r * 0.42, 0, 0, Math.PI * 2); ctx.fill();
+      if (d.y > H + 12) {
+        if (o.pool) { ripples.push({ x: d.x, age: 0 }); }
+        drops[i] = spawn(true);
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+  resize();
+  for (var i = 0; i < o.count; i++) { drops.push(spawn(false)); }
+  requestAnimationFrame(frame);
+  var rt;
+  window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(resize, 200); });
+  if (window.ResizeObserver) { new ResizeObserver(resize).observe(canvas.parentElement); }
+}
+/* Small blood splash on click, after jvastos' "Blood Splash SVG" pen:
+   a quick burst at the click point, gone in half a second. */
+function splash(x, y) {
+  var s = document.createElement('div');
+  s.className = 'splash';
+  s.style.left = x + 'px'; s.style.top = y + 'px';
+  var parts = '<b></b>';
+  for (var i = 0; i < 7; i++) {
+    var a = (i / 7) * Math.PI * 2 + (Math.random() - 0.5) * 0.5;
+    var dist = 14 + Math.random() * 16;
+    parts += '<i style="--dx:' + (Math.cos(a) * dist).toFixed(1) + 'px;--dy:' + (Math.sin(a) * dist).toFixed(1) + 'px;--r:' + (2 + Math.random() * 3.5).toFixed(1) + 'px"></i>';
+  }
+  s.innerHTML = parts;
+  document.body.appendChild(s);
+  setTimeout(function () { s.remove(); }, 650);
+}
+document.addEventListener('click', function (e) {
+  if (e.target.closest('button, a')) { splash(e.clientX, e.clientY); }
+});
 function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
 async function stats() {
   var h = await (await fetch("/health")).json();
@@ -171,6 +244,8 @@ document.getElementById("f").addEventListener("submit", async function (e) {
     res.style.display = "block"; res.className = "err"; res.textContent = "request failed";
   }
 });
+bloodRain(document.getElementById("wallCanvas"), { count: 4, rMin: 4, rMax: 7, vMin: 18, vMax: 34, pool: true });
+bloodRain(document.getElementById("cardCanvas"), { count: 2, rMin: 3, rMax: 5, vMin: 12, vMax: 22, pool: false });
 stats();
 </script>
 </body>
@@ -193,6 +268,12 @@ body { font-family: Georgia, 'Times New Roman', serif; margin: 0; min-height: 10
 .bg-glow { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse 80% 50% at 50% -10%, rgba(220, 38, 38, 0.3), transparent), radial-gradient(ellipse 70% 40% at 50% 112%, rgba(127, 29, 29, 0.35), transparent); }
 .vignette { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse 90% 90% at 50% 45%, transparent 50%, rgba(0, 0, 0, 0.65)); }
 .card { position: relative; z-index: 2; width: 100%; max-width: 620px; background: rgba(12, 10, 10, 0.88); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid #3f1d1d; outline: 1px solid rgba(153, 27, 27, 0.35); outline-offset: -9px; border-radius: 6px; padding: 32px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6), inset 0 0 60px rgba(127, 29, 29, 0.12); }
+#wallCanvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+.splash { position: fixed; z-index: 999; width: 0; height: 0; pointer-events: none; }
+.splash b { position: absolute; left: -6px; top: -6px; width: 12px; height: 12px; border-radius: 50%; background: #b91c1c; animation: splash-pop 0.55s ease-out forwards; }
+.splash i { position: absolute; left: -2px; top: -2px; width: var(--r); height: var(--r); border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; background: #dc2626; animation: splash-fly 0.55s ease-out forwards; }
+@keyframes splash-pop { from { transform: scale(0.4); opacity: 1; } to { transform: scale(1.6); opacity: 0; } }
+@keyframes splash-fly { from { transform: translate(0, 0) scale(1); opacity: 1; } to { transform: translate(var(--dx), var(--dy)) scale(0.6); opacity: 0; } }
 h2 { font-family: 'Pirata One', Georgia, serif; font-size: 38px; font-weight: 400; margin: 0 0 4px; color: #dc2626; text-shadow: 0 0 22px rgba(220, 38, 38, 0.5), 0 3px 0 #2a0505; }
 .sub { color: #a8a29e; font-size: 14px; font-style: italic; margin: 0 0 20px; }
 label { font-size: 12px; font-weight: 600; color: #d6d3d1; text-transform: uppercase; letter-spacing: 0.18em; }
@@ -219,6 +300,7 @@ footer { position: relative; z-index: 2; color: #57534e; font-size: 13px; margin
 <body>
 <div class="bg-glow"></div>
 <div class="vignette"></div>
+<canvas id="wallCanvas" aria-hidden="true"></canvas>
 <div class="card">
 <h2>Admin</h2>
 <p class="sub">Only the keeper of the token may enter.</p>
@@ -237,6 +319,100 @@ footer { position: relative; z-index: 2; color: #57534e; font-size: 13px; margin
 </div>
 <footer><a href="/">Back to Shorty</a> · <a href="https://github.com/sapthesh/Shorty">GitHub</a></footer>
 <script>
+/* Blood rain, after rafaelcastrocouto's "Blood" pen: each drop is a real
+   object sliding down at its own speed, wandering sideways as it falls.
+   The trail is just where the drop has been, so the drop can never be
+   left behind by its own line. Drops that reach the bottom feed the pool. */
+function bloodRain(canvas, o) {
+  if (!canvas || !canvas.getContext) { return; }
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) { return; }
+  var ctx = canvas.getContext('2d');
+  var W = 0, H = 0, drops = [], ripples = [], last = 0;
+  function resize() {
+    var r = canvas.getBoundingClientRect();
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = r.width; H = r.height;
+    canvas.width = Math.max(1, Math.round(W * dpr));
+    canvas.height = Math.max(1, Math.round(H * dpr));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  function spawn(top) {
+    return {
+      x: 8 + Math.random() * Math.max(1, W - 16),
+      y: top ? -16 - Math.random() * 160 : Math.random() * H,
+      r: o.rMin + Math.random() * (o.rMax - o.rMin),
+      v: o.vMin + Math.random() * (o.vMax - o.vMin),
+      ph: Math.random() * Math.PI * 2,
+      wob: 6 + Math.random() * 14,
+      wobSp: 0.0006 + Math.random() * 0.0012,
+      a: 0.5 + Math.random() * 0.4
+    };
+  }
+  function frame(t) {
+    var dt = Math.min(50, t - (last || t)); last = t;
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.fillStyle = 'rgba(0,0,0,0.008)';
+    ctx.fillRect(0, 0, W, H);
+    ctx.globalCompositeOperation = 'source-over';
+    if (o.pool) {
+      var pw = 90 * (1 + 0.08 * Math.sin(t / 900));
+      var pg = ctx.createRadialGradient(W / 2, H - 4, 2, W / 2, H - 4, pw);
+      pg.addColorStop(0, 'rgba(127,29,29,0.55)');
+      pg.addColorStop(1, 'rgba(127,29,29,0)');
+      ctx.fillStyle = pg;
+      ctx.beginPath(); ctx.ellipse(W / 2, H - 2, pw, 9, 0, 0, Math.PI * 2); ctx.fill();
+      for (var j = ripples.length - 1; j >= 0; j--) {
+        var rp = ripples[j]; rp.age += dt;
+        if (rp.age > 900) { ripples.splice(j, 1); continue; }
+        var k = rp.age / 900;
+        ctx.strokeStyle = 'rgba(220,38,38,' + (0.5 * (1 - k)) + ')';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.ellipse(rp.x, H - 5, 6 + k * 26, 3 + k * 5, 0, 0, Math.PI * 2); ctx.stroke();
+      }
+    }
+    for (var i = 0; i < drops.length; i++) {
+      var d = drops[i];
+      d.ph += d.wobSp * dt;
+      d.x += Math.sin(d.ph) * d.wob * dt / 1000;
+      d.y += d.v * dt / 1000;
+      if (d.x < 4) { d.x = 4; } if (d.x > W - 4) { d.x = W - 4; }
+      ctx.fillStyle = 'rgba(185,28,28,' + d.a + ')';
+      ctx.beginPath(); ctx.ellipse(d.x, d.y, d.r * 0.62, d.r, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(220,38,38,' + (d.a * 0.8) + ')';
+      ctx.beginPath(); ctx.ellipse(d.x - d.r * 0.1, d.y - d.r * 0.35, d.r * 0.3, d.r * 0.42, 0, 0, Math.PI * 2); ctx.fill();
+      if (d.y > H + 12) {
+        if (o.pool) { ripples.push({ x: d.x, age: 0 }); }
+        drops[i] = spawn(true);
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+  resize();
+  for (var i = 0; i < o.count; i++) { drops.push(spawn(false)); }
+  requestAnimationFrame(frame);
+  var rt;
+  window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(resize, 200); });
+  if (window.ResizeObserver) { new ResizeObserver(resize).observe(canvas.parentElement); }
+}
+/* Small blood splash on click, after jvastos' "Blood Splash SVG" pen:
+   a quick burst at the click point, gone in half a second. */
+function splash(x, y) {
+  var s = document.createElement('div');
+  s.className = 'splash';
+  s.style.left = x + 'px'; s.style.top = y + 'px';
+  var parts = '<b></b>';
+  for (var i = 0; i < 7; i++) {
+    var a = (i / 7) * Math.PI * 2 + (Math.random() - 0.5) * 0.5;
+    var dist = 14 + Math.random() * 16;
+    parts += '<i style="--dx:' + (Math.cos(a) * dist).toFixed(1) + 'px;--dy:' + (Math.sin(a) * dist).toFixed(1) + 'px;--r:' + (2 + Math.random() * 3.5).toFixed(1) + 'px"></i>';
+  }
+  s.innerHTML = parts;
+  document.body.appendChild(s);
+  setTimeout(function () { s.remove(); }, 650);
+}
+document.addEventListener('click', function (e) {
+  if (e.target.closest('button, a')) { splash(e.clientX, e.clientY); }
+});
 var token = sessionStorage.getItem("shorty-admin-token") || "";
 function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
 async function loadLinks() {
@@ -285,6 +461,7 @@ document.getElementById("forgetBtn").addEventListener("click", function () {
   document.getElementById("loginForm").style.display = "block";
   document.getElementById("token").value = "";
 });
+bloodRain(document.getElementById("wallCanvas"), { count: 4, rMin: 4, rMax: 7, vMin: 18, vMax: 34, pool: true });
 if (token) { loadLinks(); }
 </script>
 </body>
